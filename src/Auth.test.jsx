@@ -8,6 +8,7 @@ import { signInWithEmailAndPassword } from 'firebase/auth';
 vi.mock('firebase/auth', () => ({
   createUserWithEmailAndPassword: vi.fn(),
   signInWithEmailAndPassword: vi.fn(),
+  sendPasswordResetEmail: vi.fn(),
   updateProfile: vi.fn(),
 }));
 
@@ -247,6 +248,56 @@ describe('Auth Component', () => {
 
     await waitFor(() => {
       expect(screen.getByText('حدث خطأ، يرجى المحاولة مرة أخرى')).toBeInTheDocument();
+    });
+  });
+
+  describe('Password reset', () => {
+    beforeEach(() => {
+      vi.clearAllMocks();
+    });
+
+    it('sends a reset email for the entered address', async () => {
+      const { sendPasswordResetEmail } = await import('firebase/auth');
+      sendPasswordResetEmail.mockResolvedValueOnce();
+      const { onLoginSuccess } = setup(false);
+
+      await userEvent.type(screen.getByPlaceholderText('example@mail.com'), 'test@example.com');
+      await userEvent.click(screen.getByRole('button', { name: 'Forgot password?' }));
+
+      expect(sendPasswordResetEmail).toHaveBeenCalledWith(expect.anything(), 'test@example.com');
+      await waitFor(() => {
+        expect(screen.getByText(/password reset link is on its way/)).toBeInTheDocument();
+      });
+      expect(onLoginSuccess).not.toHaveBeenCalled();
+    });
+
+    it('asks for the email first when the field is empty', async () => {
+      const { sendPasswordResetEmail } = await import('firebase/auth');
+      setup(false);
+
+      await userEvent.click(screen.getByRole('button', { name: 'Forgot password?' }));
+
+      expect(sendPasswordResetEmail).not.toHaveBeenCalled();
+      expect(screen.getByText(/Enter your email first/)).toBeInTheDocument();
+    });
+
+    it('does not reveal whether the account exists', async () => {
+      const { sendPasswordResetEmail } = await import('firebase/auth');
+      sendPasswordResetEmail.mockRejectedValueOnce({ code: 'auth/user-not-found' });
+      setup(false);
+
+      await userEvent.type(screen.getByPlaceholderText('example@mail.com'), 'nobody@example.com');
+      await userEvent.click(screen.getByRole('button', { name: 'Forgot password?' }));
+
+      await waitFor(() => {
+        expect(screen.getByText(/password reset link is on its way/)).toBeInTheDocument();
+      });
+    });
+
+    it('hides the forgot-password link in sign up view', async () => {
+      setup(false);
+      await userEvent.click(screen.getByText('Sign Up', { selector: 'button.text-amber-600' }));
+      expect(screen.queryByRole('button', { name: 'Forgot password?' })).not.toBeInTheDocument();
     });
   });
 });
