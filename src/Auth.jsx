@@ -1,6 +1,6 @@
 import  { useState } from 'react';
 import { auth } from './firebase'; // نستدعي إعدادات فايربيس اللي سويناها
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile } from 'firebase/auth';
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, updateProfile } from 'firebase/auth';
 import { Mail, Lock, AlertCircle, User, Eye, EyeOff } from 'lucide-react';
 
 export default function Auth({ onLoginSuccess, toggleLang, isRtl }) {
@@ -9,12 +9,14 @@ export default function Auth({ onLoginSuccess, toggleLang, isRtl }) {
   const [password, setPassword] = useState('');
   const [username, setUsername] = useState('');
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    setNotice('');
     setIsLoading(true);
 
     try {
@@ -42,6 +44,27 @@ export default function Auth({ onLoginSuccess, toggleLang, isRtl }) {
     }
   };
 
+  const handlePasswordReset = async () => {
+    setError('');
+    setNotice('');
+    if (!email.trim()) {
+      setError(isRtl ? 'أدخل بريدك الإلكتروني أولاً ثم اضغط "نسيت كلمة المرور؟"' : 'Enter your email first, then tap "Forgot password?"');
+      return;
+    }
+    setIsLoading(true);
+    try {
+      await sendPasswordResetEmail(auth, email.trim());
+      setNotice(isRtl ? 'إذا كان هذا الإيميل مسجلاً، ستصلك رسالة لإعادة تعيين كلمة المرور 📧' : 'If this email is registered, a password reset link is on its way 📧');
+    } catch (err) {
+      if (err.code === 'auth/invalid-email') setError(isRtl ? 'صيغة الإيميل غير صحيحة' : 'That email address looks invalid');
+      // Don't reveal whether an account exists for this email
+      else if (err.code === 'auth/user-not-found') setNotice(isRtl ? 'إذا كان هذا الإيميل مسجلاً، ستصلك رسالة لإعادة تعيين كلمة المرور 📧' : 'If this email is registered, a password reset link is on its way 📧');
+      else setError(isRtl ? 'حدث خطأ، يرجى المحاولة مرة أخرى' : 'An error occurred, please try again');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-[#fdfbf7] flex items-center justify-center p-4" dir={isRtl ? 'rtl' : 'ltr'}>
       <div className="bg-white p-8 rounded-3xl shadow-xl w-full max-w-md border border-amber-100">
@@ -58,6 +81,12 @@ export default function Auth({ onLoginSuccess, toggleLang, isRtl }) {
           <div className="bg-red-50 text-red-600 p-4 rounded-xl mb-6 flex items-center gap-2 text-sm font-bold">
             <AlertCircle size={20} />
             <span>{error}</span>
+          </div>
+        )}
+
+        {notice && (
+          <div className="bg-green-50 text-green-700 p-4 rounded-xl mb-6 flex items-center gap-2 text-sm font-bold">
+            <span>{notice}</span>
           </div>
         )}
 
@@ -118,6 +147,19 @@ export default function Auth({ onLoginSuccess, toggleLang, isRtl }) {
             </div>
           </div>
 
+          {isLogin && (
+            <div className={isRtl ? 'text-left' : 'text-right'}>
+              <button
+                type="button"
+                onClick={handlePasswordReset}
+                disabled={isLoading}
+                className="text-sm font-medium text-amber-600 hover:underline disabled:opacity-70"
+              >
+                {isRtl ? 'نسيت كلمة المرور؟' : 'Forgot password?'}
+              </button>
+            </div>
+          )}
+
           <button
             type="submit"
             disabled={isLoading}
@@ -141,7 +183,7 @@ export default function Auth({ onLoginSuccess, toggleLang, isRtl }) {
           <p className="text-gray-600 font-medium">
             {isLogin ? (isRtl ? 'ليس لديك حساب؟ ' : 'Don\'t have an account? ') : (isRtl ? 'لديك حساب بالفعل؟ ' : 'Already have an account? ')}
             <button
-              onClick={() => { setIsLogin(!isLogin); setError(''); setUsername(''); }}
+              onClick={() => { setIsLogin(!isLogin); setError(''); setNotice(''); setUsername(''); }}
               className="text-amber-600 font-bold hover:underline"
             >
               {isLogin ? (isRtl ? 'سجل الآن' : 'Sign Up') : (isRtl ? 'سجل دخولك' : 'Sign In')}

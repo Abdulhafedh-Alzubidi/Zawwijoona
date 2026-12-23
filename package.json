@@ -4,7 +4,6 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "test": "vitest",
     "dev": "vite --host",
     "build": "vite build",
     "lint": "eslint .",
@@ -15,11 +14,10 @@
     "@vercel/speed-insights": "^2.0.0",
     "firebase": "^12.12.1",
     "lucide-react": "^1.14.0",
-    "papaparse": "^5.5.3",
     "qrcode": "^1.5.4",
     "react": "^19.2.5",
     "react-dom": "^19.2.5",
-    "xlsx": "^0.18.5"
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
