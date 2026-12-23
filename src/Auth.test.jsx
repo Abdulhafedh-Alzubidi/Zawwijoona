@@ -2,6 +2,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import Auth from './Auth';
 import { vi } from 'vitest';
+import { signInWithEmailAndPassword } from 'firebase/auth';
 
 // Mock Firebase auth methods
 vi.mock('firebase/auth', () => ({
@@ -28,9 +29,7 @@ describe('Auth Component', () => {
   const mockOnLoginSuccess = vi.fn();
   const mockToggleLang = vi.fn();
 
-import { signInWithEmailAndPassword } from 'firebase/auth';
-
-describe('Auth Component Error Handling', () => {
+  describe('Auth Component Error Handling', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
