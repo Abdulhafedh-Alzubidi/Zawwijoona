@@ -1,15 +1,51 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // قواعد المستخدمين: كل مستخدم مسجل دخول يمكنه قراءة وكتابة بياناته فقط
-    match /users/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+
+    function isSignedIn() {
+      return request.auth != null;
     }
 
-    // السماح بالقراءة والكتابة لأي مستند إضافي للمستخدمين المسجلين
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // بيانات المستخدم الخاصة: صاحب الحساب فقط، بما فيها أي مجموعات فرعية مستقبلية
+    match /users/{userId} {
+      allow read, write: if isOwner(userId);
+
+      match /{document=**} {
+        allow read, write: if isOwner(userId);
+      }
+    }
+
+    // بوابات اللجان العامة: قراءة مستند واحد بالرابط/QR بدون حساب،
+    // لكن بدون سرد (list) حتى لا تُكشف كل اللجان، والكتابة لصاحب اللجنة فقط.
+    match /public_committees/{committeeId} {
+      allow get: if true;
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.id == committeeId;
+
+      // المستندات القديمة بلا ownerUid يمكن لصاحبها المطالبة بها مرة واحدة
+      // بإضافة ownerUid الخاص به، وبعدها لا يعدّلها إلا هو.
+      allow update: if isSignedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.id == committeeId
+        && (
+          resource.data.ownerUid == request.auth.uid
+          || !('ownerUid' in resource.data)
+        );
+
+      allow delete: if isSignedIn()
+        && resource.data.ownerUid == request.auth.uid;
+    }
+
+    // أي شيء آخر مرفوض افتراضياً (لا توجد قاعدة شاملة)
     match /{document=**} {
-      allow read, write: if request.auth != null;
+      allow read, write: if false;
     }
   }
 }

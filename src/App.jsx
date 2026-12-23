@@ -46,11 +46,22 @@ const generateWithGemini = async (prompt) => {
   let delay = 1000;
   while (retries > 0) {
     try {
+      // الخادم يتحقق من هوية المستخدم قبل استخدام مفتاح Gemini
+      const idToken = auth.currentUser ? await auth.currentUser.getIdToken() : null;
       const res = await fetch(url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(idToken ? { Authorization: `Bearer ${idToken}` } : {}),
+        },
         body: JSON.stringify(payload)
       });
+
+      // أخطاء الهوية/الحد الأقصى لا تنفع معها إعادة المحاولة
+      if (res.status === 401 || res.status === 403 || res.status === 429) {
+        console.warn(`Gemini API rejected the request (${res.status}).`);
+        return null;
+      }
 
       // Handle the case where the serverless function isn't running (e.g. standard local dev server)
       if (!res.ok && res.status === 404) {
