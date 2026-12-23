@@ -1,6 +1,7 @@
 // src/utils/portalHelpers.js
 // مساعدات إنشاء وفك تشفير روابط بوابات اللجان الميدانية والمزامنة السحابية العامة
 import { doc, setDoc, getDoc } from 'firebase/firestore';
+import { auth } from '../firebase';
 
 // رابط نقي وموجز جداً لضمان رمز QR سريع المسح وواضح على أي كاميرا هاتف
 export function getCleanCommitteePortalUrl(committee) {
@@ -90,10 +91,14 @@ export function decodeCommitteePortalData(cdata) {
 // نشر بيانات اللجنة إلى قاعدة البيانات السحابية العامة للقراءة المفتوحة
 export async function syncCommitteeToPublicFirestore(db, committee, weddingInfo = {}) {
   if (!db || !committee || !committee.id) return;
+  // قواعد Firestore لا تسمح بالكتابة إلا لصاحب اللجنة المسجل دخوله
+  const ownerUid = auth.currentUser?.uid;
+  if (!ownerUid) return;
   try {
     const publicDocRef = doc(db, 'public_committees', committee.id);
     const payload = {
       id: committee.id,
+      ownerUid,
       name: committee.name || '',
       nameEn: committee.nameEn || '',
       leader: committee.leader || '',
